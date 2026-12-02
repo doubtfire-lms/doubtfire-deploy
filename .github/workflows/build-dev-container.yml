@@ -3,7 +3,6 @@ on:
   push:
     tags:
       - "v*"
-  deployment:
   workflow_dispatch:
 jobs:
   docker-deploy-development-image:
@@ -17,15 +16,7 @@ jobs:
           - dockerfile: dev.Dockerfile
             image: lmsdoubtfire/formatif-devcontainer
             context: .
-          - dockerfile: ./doubtfire-api/texlive.Dockerfile
-            image: lmsdoubtfire/formatif-latex
-            context: ./doubtfire-api/
-          - dockerfile: ./doubtfire-api/jplag.Dockerfile
-            image: lmsdoubtfire/doubtfire-jplag
-            context: ./doubtfire-api/
-          - dockerfile: ./doubtfire-api/gotenberg.Dockerfile
-            image: lmsdoubtfire/doubtfire-gotenberg
-            context: ./doubtfire-api/
+          # Support-service images are built by build-service-images.yml.
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -36,6 +27,8 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ matrix.image }}
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

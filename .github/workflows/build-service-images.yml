@@ -1,0 +1,124 @@
+name: build-service-images
+# Support-service images built from standard-version release tags (e.g. v11.1.1 on 11.1.x).
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Service image version, must match the branch line (e.g. 11.1.1 on 11.1.x)"
+        required: true
+jobs:
+  resolve-version:
+    if: github.repository_owner == 'doubtfire-lms'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve and validate version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$version' is not a MAJOR.MINOR.PATCH[-PRERELEASE] version"; exit 1
+          fi
+          release="${version%%-*}"
+          line_branch="${release%.*}.x"
+          if ! git fetch --no-tags origin "refs/heads/${line_branch}"; then
+            echo "::error::No release branch ${line_branch} for version ${version}"; exit 1
+          fi
+          # The commit being built must be on the matching release branch.
+          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "::error::${GITHUB_SHA} is not on ${line_branch}; refusing to publish ${version}"; exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: resolve-version
+    environment: deployment-secrets
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dockerfile: ./doubtfire-api/texlive.Dockerfile
+            image: lmsdoubtfire/formatif-latex
+            context: ./doubtfire-api/
+            version_cmd: lualatex --version | head -n 1; tlmgr --version | tail -n 1
+          - dockerfile: ./doubtfire-api/jplag.Dockerfile
+            image: lmsdoubtfire/doubtfire-jplag
+            context: ./doubtfire-api/
+            version_cmd: echo "JPlag $JPLAG_VERSION"; java -version 2>&1 | head -n 1
+          - dockerfile: ./doubtfire-api/gotenberg.Dockerfile
+            image: lmsdoubtfire/doubtfire-gotenberg
+            context: ./doubtfire-api/
+            # Gotenberg reports its version over HTTP, so start it briefly.
+            version_cmd: >-
+              gotenberg >/dev/null 2>&1 &
+              for i in $(seq 30); do v=$(curl -sf localhost:3000/version) && break; sleep 1; done;
+              echo "Gotenberg ${v:-unknown}";
+              "$LIBREOFFICE_BIN_PATH" --version
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Setup image tags
+        id: docker_meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ matrix.image }}
+          flavor: |
+            latest=false
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.resolve-version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.resolve-version.outputs.version }}
+            type=semver,pattern=prod-{{version}},value=${{ needs.resolve-version.outputs.version }}
+            type=semver,pattern=prod-{{major}}.{{minor}},value=${{ needs.resolve-version.outputs.version }}
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker
+        uses: docker/setup-buildx-action@v3
+      - name: Build and push image
+        id: docker_build
+        uses: docker/build-push-action@v6
+        with:
+          file: ${{ matrix.dockerfile }}
+          context: ${{ matrix.context }}
+          push: true
+          tags: ${{ steps.docker_meta.outputs.tags }}
+          labels: ${{ steps.docker_meta.outputs.labels }}
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+      - name: Image digest
+        run: echo ${{ steps.docker_build.outputs.digest }}
+      - name: Report tool versions
+        env:
+          IMAGE: ${{ matrix.image }}@${{ steps.docker_build.outputs.digest }}
+          VERSION_CMD: ${{ matrix.version_cmd }}
+        run: |
+          {
+            echo "### ${{ matrix.image }} tool versions"
+            echo '```'
+            docker pull -q --platform linux/amd64 "$IMAGE" >/dev/null &&
+              docker run --rm --platform linux/amd64 "$IMAGE" sh -c "$VERSION_CMD" ||
+              echo "(version check failed)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
