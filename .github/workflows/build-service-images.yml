@@ -117,6 +117,8 @@ jobs:
           {
             echo "### ${{ matrix.image }} tool versions"
             echo '```'
-            docker run --rm --platform linux/amd64 "$IMAGE" sh -c "$VERSION_CMD" 2>&1 || echo "(version check failed)"
+            docker pull -q --platform linux/amd64 "$IMAGE" >/dev/null &&
+              docker run --rm --platform linux/amd64 "$IMAGE" sh -c "$VERSION_CMD" ||
+              echo "(version check failed)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
