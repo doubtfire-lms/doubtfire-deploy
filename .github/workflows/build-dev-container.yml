@@ -3,7 +3,6 @@ on:
   push:
     tags:
       - "v*"
-  deployment:
   workflow_dispatch:
 jobs:
   docker-deploy-development-image:
