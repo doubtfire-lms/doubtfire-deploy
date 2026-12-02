@@ -17,18 +17,7 @@ jobs:
           - dockerfile: dev.Dockerfile
             image: lmsdoubtfire/formatif-devcontainer
             context: .
-          - dockerfile: ./doubtfire-api/texlive.Dockerfile
-            image: lmsdoubtfire/formatif-latex
-            context: ./doubtfire-api/
-          - dockerfile: ./doubtfire-api/jplag.Dockerfile
-            image: lmsdoubtfire/doubtfire-jplag
-            context: ./doubtfire-api/
-          - dockerfile: ./jplag-notebook-converter.Dockerfile
-            image: lmsdoubtfire/doubtfire-jplag-notebook-converter
-            context: .
-          - dockerfile: ./doubtfire-api/gotenberg.Dockerfile
-            image: lmsdoubtfire/doubtfire-gotenberg
-            context: ./doubtfire-api/
+          # Support-service images are built by build-service-images.yml.
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
