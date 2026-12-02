@@ -55,12 +55,20 @@ jobs:
           - dockerfile: ./doubtfire-api/texlive.Dockerfile
             image: lmsdoubtfire/formatif-latex
             context: ./doubtfire-api/
+            version_cmd: lualatex --version | head -n 1; tlmgr --version | tail -n 1
           - dockerfile: ./doubtfire-api/jplag.Dockerfile
             image: lmsdoubtfire/doubtfire-jplag
             context: ./doubtfire-api/
+            version_cmd: echo "JPlag $JPLAG_VERSION"; java -version 2>&1 | head -n 1
           - dockerfile: ./doubtfire-api/gotenberg.Dockerfile
             image: lmsdoubtfire/doubtfire-gotenberg
             context: ./doubtfire-api/
+            # Gotenberg reports its version over HTTP, so start it briefly.
+            version_cmd: >-
+              gotenberg >/dev/null 2>&1 &
+              for i in $(seq 30); do v=$(curl -sf localhost:3000/version) && break; sleep 1; done;
+              echo "Gotenberg ${v:-unknown}";
+              "$LIBREOFFICE_BIN_PATH" --version
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -101,3 +109,14 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}
+      - name: Report tool versions
+        env:
+          IMAGE: ${{ matrix.image }}@${{ steps.docker_build.outputs.digest }}
+          VERSION_CMD: ${{ matrix.version_cmd }}
+        run: |
+          {
+            echo "### ${{ matrix.image }} tool versions"
+            echo '```'
+            docker run --rm --platform linux/amd64 "$IMAGE" sh -c "$VERSION_CMD" 2>&1 || echo "(version check failed)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
