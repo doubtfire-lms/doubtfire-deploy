@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [11.1.2](https://github.com/b0ink/doubtfire-deploy/compare/v11.1.1...v11.1.2) (2026-12-02)
+
 ### [11.5.4](https://github.com/b0ink/doubtfire-deploy/compare/v11.1.1...v11.5.4) (2026-12-02)
 
 ### [11.1.1](https://github.com/b0ink/doubtfire-deploy/compare/v11.5.3...v11.1.1) (2026-12-02)
