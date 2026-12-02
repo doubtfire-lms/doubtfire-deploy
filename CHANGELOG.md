@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [11.0.2](///compare/v11.3.0...v11.0.2) (2026-12-02)
+
+
+### Features
+
+* add guide for v11 migration 7b7ef00
+
+
+### Bug Fixes
+
+* deploy patch versions 474b998
+* dont publish apiserver ports in production template 9cef6a2
+* ensure paused crontab doesnt return error e98edd1
+* explicitly switch API upstream during blue-green deployment 00a8f74
+* ignore portfolio jobs queued but not active f3784a0
+* include green api profile in deployment script 3a9ce80
+* mail viewer loading ed1f6d6
+* make API and protected download health checks more resilient 6d82090
+* prevent apiserver green starting by default 492f371
+* suppress expected pdf generation process check exit message a7cb3b2
+
 ## [11.3.0](https://github.com/b0ink/doubtfire-deploy/compare/v11.2.0...v11.3.0) (2026-10-22)
 
 
