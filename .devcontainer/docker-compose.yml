@@ -17,6 +17,7 @@ services:
   formatif-dev-container:
     container_name: 1-formatif-dev-container
     image: ${DEVCONTAINER_IMAGE}
+    pull_policy: always
     # build:
       # context: ../
       # dockerfile: dev.Dockerfile
@@ -58,6 +59,7 @@ services:
   # and upstream locations to match the development container.
   caddy:
     image: caddy:latest
+    pull_policy: always
     container_name: ontrack-caddy
     restart: unless-stopped
     env_file:
@@ -80,6 +82,7 @@ services:
   dev-db:
     container_name: doubtfire-dev-db
     image: mariadb:10
+    pull_policy: always
     restart: always
     volumes:
       - formatif_db_compose:/var/lib/mysql
@@ -93,6 +96,7 @@ services:
   redis-sidekiq:
     container_name: doubtfire-redis-sidekiq
     image: redis:7
+    pull_policy: always
     volumes:
       - formatif_redis_sidekiq_data:/data
     networks:
@@ -108,6 +112,7 @@ services:
   texlive:
     container_name: 1-formatif-texlive-container
     image: ${TEXLIVE_IMAGE}
+    pull_policy: always
     # build:
       # context: ../
       # dockerfile: texlive.Dockerfile
@@ -121,6 +126,7 @@ services:
   jplag:
     container_name: jplag
     image: ${JPLAG_IMAGE}
+    pull_policy: always
     # build:
       # context: ../
       # dockerfile: jplag.Dockerfile
@@ -140,6 +146,7 @@ services:
     # container. If the full Compose stack is started, this service exits
     # immediately after ensuring that the image has been built.
     image: ${GOTENBERG_IMAGE}
+    pull_policy: always
     # build:
     #   context: ../doubtfire-api
     #   dockerfile: gotenberg.Dockerfile
@@ -149,6 +156,7 @@ services:
   gotenberg-volumes:
     container_name: doubtfire-gotenberg-volumes
     image: alpine
+    pull_policy: always
     command: sleep infinity
     restart: unless-stopped
     volumes:
