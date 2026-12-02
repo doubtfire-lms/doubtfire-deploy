@@ -1,0 +1,10 @@
+*
+!texlive.Dockerfile
+!doubtfire-api/
+!doubtfire-api/lib/
+!doubtfire-api/lib/shell/
+!doubtfire-api/lib/shell/latex_build.sh
+!doubtfire-api/public/
+!doubtfire-api/public/assets/
+!doubtfire-api/public/assets/images/
+!doubtfire-api/public/assets/images/**
