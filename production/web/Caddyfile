@@ -50,7 +50,40 @@
     file_server
 }
 
+# Selected by CADDY_ACCESS_LOG; accessLog-false writes no log at all.
+(accessLog-true) {
+    # Keeps a bounded request history so intermittent gateway errors can be
+    # matched to the upstream that handled them. Strip headers, query strings,
+    # and client addresses before writing the log to the mounted host directory.
+    log {
+        output file /var/log/caddy/ontrack-access.log {
+            # Group-readable so the host's ontrack-admin group can read logs without root
+            mode 0640
+            roll_size 20MiB
+            roll_keep 5
+            roll_keep_for 168h
+        }
+        format filter {
+            request>headers delete
+            request>uri delete
+            request>remote_ip delete
+            request>client_ip delete
+            request>remote_port delete
+            resp_headers delete
+            wrap json
+        }
+    }
+    log_append <request_path {http.request.uri.path}
+    log_append upstream_host {rp.upstream.host}
+    log_append upstream_duration_ms {rp.upstream.duration_ms}
+    log_append upstream_latency_ms {rp.upstream.latency_ms}
+}
+(accessLog-false) {
+}
+
 {$ONTRACK_SITE_ADDRESS:example.com} {
+    import accessLog-{$CADDY_ACCESS_LOG:false}
+
     # Compose policies from readable sections while emitting one header value.
     vars {
         # Browser capabilities used by OnTrack and explicitly disabled otherwise.
