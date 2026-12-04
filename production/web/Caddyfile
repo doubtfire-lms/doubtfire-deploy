@@ -280,6 +280,34 @@
         }
     }
 
+    # With CADDY_FORWARD_DIRECT_TO_SENTRY, send browser Sentry envelopes straight to
+    # Sentry so they never hold a Puma thread. Otherwise they fall through to the
+    # Rails tunnel.
+    @sentryDirect {
+        expression `{$CADDY_FORWARD_DIRECT_TO_SENTRY:false} == true && "{$SENTRY_PROJECT_ID}" != ""`
+        method POST
+        path /api/client-reports
+    }
+    handle @sentryDirect {
+        request_body {
+            max_size 1MB
+        }
+        rewrite * /api/{$SENTRY_PROJECT_ID}/envelope/?sentry_key={$SENTRY_PUBLIC_KEY}
+        reverse_proxy https://{$SENTRY_INGEST_HOST:sentry.invalid} {
+            header_up Host {upstream_hostport}
+            # Forward only the envelope, as the Rails tunnel does. A forwarded
+            # Origin makes Sentry reject envelopes against its Allowed Domains.
+            header_up -Origin
+            header_up -Referer
+            header_up -Cookie
+            header_up -Authorization
+            header_up -Auth-Token
+            header_up -Username
+            header_up -X-Forwarded-For
+            header_up -X-Real-IP
+        }
+    }
+
     # Prefer the green API during deployments, then fall back to the primary API.
     # API requests and health checks share one upstream health decision.
     @apiOrHealth path /api/* /health
