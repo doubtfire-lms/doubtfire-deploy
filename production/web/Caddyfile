@@ -24,14 +24,15 @@
 
         lb_policy first
         lb_try_duration 5s
-        # A refused connection drops the upstream immediately, so retries move to the next one.
+        # One stray error must not take out the only upstream; refused retries still fail over.
         fail_duration 5s
-        max_fails 1
+        max_fails 3
 
         health_uri /health
         health_timeout 10s
         health_interval 5s
-        health_fails 4
+        # /health queues behind busy Puma threads; allow 30s of failures before dropping it.
+        health_fails 6
         health_headers {
             Host {$ONTRACK_SITE_ADDRESS:example.com}
         }
@@ -268,12 +269,12 @@
             lb_policy first
             lb_try_duration 5s
             fail_duration 5s
-            max_fails 1
+            max_fails 3
 
             health_uri /health
             health_timeout 8s
             health_interval 5s
-            health_fails 4
+            health_fails 6
             health_headers {
                 Host {$ONTRACK_SITE_ADDRESS:example.com}
             }
@@ -351,13 +352,15 @@
 
         lb_policy first
         lb_try_duration 5s
+        # One stray error must not take out the only upstream; refused retries still fail over.
         fail_duration 5s
-        max_fails 1
+        max_fails 3
 
         health_uri /health
         health_timeout 8s
         health_interval 5s
-        health_fails 4
+        # /health queues behind busy Puma threads; allow 30s of failures before dropping it.
+        health_fails 6
         health_headers {
             Host {$ONTRACK_SITE_ADDRESS:example.com}
         }
