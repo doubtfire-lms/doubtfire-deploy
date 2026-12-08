@@ -7,3 +7,5 @@ production:
   ssl_mode: :required
   encoding: utf8mb4
   collation: utf8mb4_general_ci
+  # Puma threads plus Action Cable's 4 worker threads
+  pool: <%= ENV.fetch('RAILS_MAX_THREADS', 5).to_i + 4 %>
