@@ -280,9 +280,9 @@
         }
     }
 
-    # With CADDY_FORWARD_DIRECT_TO_SENTRY, send browser Sentry envelopes straight to
-    # Sentry so they never hold a Puma thread. Otherwise they fall through to the
-    # Rails tunnel.
+    # With CADDY_FORWARD_DIRECT_TO_SENTRY, send browser Sentry envelopes to
+    # Sentry only while the API is healthy. Otherwise acknowledge and discard
+    # reports generated during an API outage. Disabled requests use the Rails tunnel.
     @sentryDirect {
         expression `{$CADDY_FORWARD_DIRECT_TO_SENTRY:false} == true && "{$SENTRY_PROJECT_ID}" != ""`
         method POST
@@ -292,20 +292,55 @@
         request_body {
             max_size 1MB
         }
-        rewrite * /api/{$SENTRY_PROJECT_ID}/envelope/?sentry_key={$SENTRY_PUBLIC_KEY}
-        reverse_proxy https://{$SENTRY_INGEST_HOST:sentry.invalid} {
-            header_up Host {upstream_hostport}
-            # Forward only the envelope, as the Rails tunnel does. A forwarded
-            # Origin makes Sentry reject envelopes against its Allowed Domains.
-            header_up -Origin
-            header_up -Referer
-            header_up -Cookie
-            header_up -Authorization
-            header_up -Auth-Token
-            header_up -Username
-            header_up -X-Forwarded-For
-            header_up -X-Real-IP
+        # Probe with GET so the original POST body remains available for Sentry.
+        reverse_proxy {$ONTRACK_API_UPSTREAMS:apiserver-green:3000 apiserver:3000} {
+            method GET
+            rewrite /health
+            header_up Host {$ONTRACK_SITE_ADDRESS:example.com}
+            lb_policy first
+            lb_try_duration 2s
+            fail_duration 5s
+            max_fails 1
+            health_uri /health
+            health_timeout 2s
+            health_interval 5s
+            health_fails 2
+            health_headers {
+                Host {$ONTRACK_SITE_ADDRESS:example.com}
+            }
+            transport http {
+                dial_timeout 1s
+                response_header_timeout 2s
+            }
+
+            @healthy status 2xx
+            handle_response @healthy {
+                rewrite * /api/{$SENTRY_PROJECT_ID}/envelope/?sentry_key={$SENTRY_PUBLIC_KEY}
+                reverse_proxy https://{$SENTRY_INGEST_HOST:sentry.invalid} {
+                    header_up Host {upstream_hostport}
+                    # Forward only the envelope, as the Rails tunnel does. A forwarded
+                    # Origin makes Sentry reject envelopes against its Allowed Domains.
+                    header_up -Origin
+                    header_up -Referer
+                    header_up -Cookie
+                    header_up -Authorization
+                    header_up -Auth-Token
+                    header_up -Username
+                    header_up -X-Forwarded-For
+                    header_up -X-Real-IP
+                }
+            }
+            handle_response {
+                respond "" 204
+            }
         }
+    }
+
+    # A failed health probe has no upstream response to intercept. Only suppress
+    # its gateway error; the rewritten Sentry request and other routes keep theirs.
+    handle_errors 502 503 504 {
+        respond @sentryDirect "" 204
+        respond "{err.status_code} {err.status_text}" {err.status_code}
     }
 
     # Prefer the green API during deployments, then fall back to the primary API.
