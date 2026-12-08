@@ -345,9 +345,9 @@
     }
 
     # Prefer the green API during deployments, then fall back to the primary API.
-    # API requests and health checks share one upstream health decision.
-    @apiOrHealth path /api/* /health
-    reverse_proxy @apiOrHealth {
+    # API requests, Action Cable websockets and health checks share one upstream health decision.
+    @apiServer path /api/* /health /cable
+    reverse_proxy @apiServer {
         to {$ONTRACK_API_UPSTREAMS:apiserver-green:3000 apiserver:3000}
 
         lb_policy first
