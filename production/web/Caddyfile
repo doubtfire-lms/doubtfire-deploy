@@ -92,7 +92,7 @@
         permissions_clipboard "clipboard-read=(self), clipboard-write=(self)"
         permissions_disabled "geolocation=(), payment=(), usb=()"
 
-        # Compatibility policy for trusted uploaded unit sites. It permits
+        # Compatibility policy for the legacy unit content endpoint. It permits
         # inline code and remote HTTPS assets, but deliberately omits unsafe-eval.
         csp_unit_core "default-src 'self' https: data: blob:; base-uri 'self'; object-src 'self' https: data: blob:;"
         csp_unit_code "script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline';"
@@ -100,6 +100,13 @@
         csp_unit_network "connect-src 'self' https: blob:; worker-src 'self' blob:;"
         csp_unit_frames "child-src 'self' https: blob:; frame-src 'self' https: blob:; frame-ancestors 'self';"
         csp_unit_navigation "form-action 'self' https:; upgrade-insecure-requests"
+
+        # Uploaded content sites need inline code for static-site generators,
+        # but do not need remote scripts, external fetches, workers, or plugins.
+        csp_site_core "default-src 'self'; base-uri 'self'; object-src 'none';"
+        csp_site_code "script-src 'self' 'unsafe-inline'; style-src 'self' https: 'unsafe-inline';"
+        csp_site_network "connect-src 'self'; worker-src 'none';"
+        csp_site_navigation "form-action 'self'; upgrade-insecure-requests"
 
         # Strict policy for OnTrack, JPlag, LTI, and ordinary API responses.
         csp_standard_core "default-src 'self'; base-uri 'self'; object-src 'self' blob:;"
@@ -152,11 +159,13 @@
     }
     header @sensitiveContent >Cache-Control "no-store"
 
-    # Uploaded unit sites are trusted course content and can contain inline
-    # scripts/styles, nested frames, and remote HTTPS assets. Keep that
-    # compatibility exception scoped to the authenticated content endpoint;
-    # dynamic evaluation remains disabled.
-    @unitContent path_regexp ^/api/units/[0-9]+/content(?:/sites/[0-9]+/files(?:/.*)?)?$
+    # Static content site files keep the capabilities used by existing sites
+    # while denying remote scripts/fetches, workers, plugins, and remote forms.
+    # The legacy unit content endpoint retains its compatibility policy.
+    @unitContentSite path_regexp ^/api/units/[0-9]+/content/sites/[0-9]+/files(?:/.*)?$
+    header @unitContentSite >Content-Security-Policy "{vars.csp_site_core} {vars.csp_site_code} {vars.csp_unit_content} {vars.csp_site_network} {vars.csp_unit_frames} {vars.csp_site_navigation}"
+
+    @unitContent path_regexp ^/api/units/[0-9]+/content$
     header @unitContent >Content-Security-Policy "{vars.csp_unit_core} {vars.csp_unit_code} {vars.csp_unit_content} {vars.csp_unit_network} {vars.csp_unit_frames} {vars.csp_unit_navigation}"
 
     # API, LTI, and health responses carry no policy of their own, so serve the
