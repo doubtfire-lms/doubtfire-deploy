@@ -6,7 +6,7 @@
     {
       "label": "Serve web frontend",
       "type": "shell",
-      "command": "npm install -f && npm start",
+      "command": "/workspace/.devcontainer/start_web.sh",
       "group": "build",
       "presentation": {
         "group": "buildGroup",
@@ -21,7 +21,7 @@
     {
       "label": "Serve Rails API",
       "type": "shell",
-      "command": "bundle install && rails s -b 0.0.0.0",
+      "command": "/workspace/.devcontainer/start_rails.sh",
       "group": "build",
       "presentation": {
         "group": "buildGroup",
@@ -54,13 +54,62 @@
       "command": "python3 server.py",
       "group": "build",
       "presentation": {
-        "group": "buildGroup",
-        "reveal": "always",
-        "panel": "new",
+        "group": "mailViewerGroup",
+        "reveal": "silent",
+        "panel": "dedicated",
         "echo": false
       },
       "options": {
         "cwd": "${workspaceFolder}/mail-viewer/"
+      }
+    },
+    {
+      "label": "Serve Backport",
+      "detail": "Backport dashboard at http://127.0.0.1:4318",
+      "type": "process",
+      "command": "node",
+      "args": ["server.mjs"],
+      "options": {
+        "cwd": "${workspaceFolder}/backport",
+        "env": {
+          "PORT": "4318"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "echo": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Bash: doubtfire-web",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["-i"],
+      "presentation": {
+        "group": "webShellGroup",
+        "reveal": "always",
+        "panel": "dedicated",
+        "echo": false
+      },
+      "options": {
+        "cwd": "${workspaceFolder}/doubtfire-web/"
+      }
+    },
+    {
+      "label": "Bash: doubtfire-api",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["-i"],
+      "presentation": {
+        "group": "apiShellGroup",
+        "reveal": "always",
+        "panel": "dedicated",
+        "echo": false
+      },
+      "options": {
+        "cwd": "${workspaceFolder}/doubtfire-api/"
       }
     },
     {
@@ -69,13 +118,14 @@
         "Serve web frontend",
         "Serve Rails API",
         "Run Sidekiq",
-        "Serve mail viewer"
+        "Bash: doubtfire-web",
+        "Bash: doubtfire-api"
       ],
       "group": "build",
       "runOptions": {
-        "runOn": "folderOpen" // This starts both tasks when the container is started
+        "runOn": "folderOpen" // Start all development tasks when the container opens.
       },
-      "dependsOrder": "parallel" // no dependencies between tasks
+      "dependsOrder": "parallel" // No dependencies between tasks.
     }
   ]
 }
