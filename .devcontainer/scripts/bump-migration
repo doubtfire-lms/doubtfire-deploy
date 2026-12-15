@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+readonly DEFAULT_API_ROOT="/workspace/doubtfire-api"
+readonly UPSTREAM_REMOTE="upstream"
+readonly UPSTREAM_BRANCH="development"
+
+usage() {
+  cat <<USAGE
+Usage: ${SCRIPT_NAME} PATH_TO_MIGRATION
+
+Replace a rolled-back Doubtfire API migration with an identical migration that
+has a new Rails timestamp. Before doing so, restore db/schema.rb from the latest
+upstream/${UPSTREAM_BRANCH}.
+
+Example:
+  ${SCRIPT_NAME} /workspace/doubtfire-api/db/migrate/20260723032138_add_submitted_portfolio_to_communication_conditions.rb
+
+This script does not run rails db:migrate.
+USAGE
+}
+
+fail() {
+  echo "${SCRIPT_NAME}: $*" >&2
+  exit 1
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+[[ "$#" -eq 1 ]] || {
+  usage >&2
+  exit 2
+}
+
+command -v git >/dev/null 2>&1 || fail "git is required"
+command -v bundle >/dev/null 2>&1 || fail "Bundler is required"
+command -v realpath >/dev/null 2>&1 || fail "realpath is required"
+
+api_root="$(realpath -e "${DOUBTFIRE_API_ROOT:-$DEFAULT_API_ROOT}")" ||
+  fail "Doubtfire API checkout was not found"
+migration_dir="${api_root}/db/migrate"
+schema_path="${api_root}/db/schema.rb"
+migration_path="$(realpath -e "$1")" ||
+  fail "migration does not exist: $1"
+
+git -C "$api_root" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+  fail "not a Git checkout: ${api_root}"
+[[ -d "$migration_dir" ]] || fail "migration directory does not exist: ${migration_dir}"
+[[ -f "$schema_path" ]] || fail "schema does not exist: ${schema_path}"
+[[ -f "$migration_path" ]] || fail "migration is not a regular file: ${migration_path}"
+[[ "$(dirname "$migration_path")" == "$migration_dir" ]] ||
+  fail "migration must be directly inside ${migration_dir}"
+
+migration_filename="${migration_path##*/}"
+if [[ "$migration_filename" =~ ^[0-9]{14}_([a-z0-9_]+)\.rb$ ]]; then
+  migration_name="${BASH_REMATCH[1]}"
+else
+  fail "expected a Rails migration filename such as YYYYMMDDHHMMSS_name.rb"
+fi
+
+shopt -s nullglob
+same_name_migrations=("${migration_dir}/"*_"${migration_name}.rb")
+if (( ${#same_name_migrations[@]} != 1 )) ||
+  [[ "${same_name_migrations[0]}" != "$migration_path" ]]; then
+  fail "another migration already uses the name ${migration_name}"
+fi
+
+temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/bump-migration.XXXXXX")"
+readonly temp_dir
+readonly migration_backup="${temp_dir}/${migration_filename}"
+readonly schema_backup="${temp_dir}/schema.rb"
+readonly fetched_schema="${temp_dir}/upstream-schema.rb"
+
+cp -p -- "$migration_path" "$migration_backup"
+cp -p -- "$schema_path" "$schema_backup"
+
+migration_removed=false
+schema_replaced=false
+completed=false
+generated_path=""
+
+cleanup() {
+  local status=$?
+  local candidate
+  local -a generated_candidates=()
+
+  if [[ "$completed" != true ]]; then
+    if [[ "$migration_removed" == true ]]; then
+      generated_candidates=("${migration_dir}/"*_"${migration_name}.rb")
+      for candidate in "${generated_candidates[@]}"; do
+        if [[ "$candidate" != "$migration_path" ]]; then
+          rm -f -- "$candidate"
+        fi
+      done
+      cp -p -- "$migration_backup" "$migration_path"
+    fi
+    if [[ "$schema_replaced" == true ]]; then
+      cp -p -- "$schema_backup" "$schema_path"
+    fi
+  fi
+
+  rm -rf -- "$temp_dir"
+  exit "$status"
+}
+trap cleanup EXIT
+
+echo "Fetching ${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}..."
+git -C "$api_root" fetch --quiet "$UPSTREAM_REMOTE" \
+  "refs/heads/${UPSTREAM_BRANCH}"
+
+git -C "$api_root" show "FETCH_HEAD:db/schema.rb" >"$fetched_schema" ||
+  fail "db/schema.rb was not found on ${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}"
+
+cp -p -- "$fetched_schema" "$schema_path"
+schema_replaced=true
+echo "Restored db/schema.rb from the latest ${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}."
+
+rm -- "$migration_path"
+migration_removed=true
+
+echo "Generating a new timestamp for ${migration_name}..."
+(
+  cd "$api_root"
+  bundle exec rails generate migration "$migration_name"
+)
+
+generated_migrations=("${migration_dir}/"*_"${migration_name}.rb")
+if (( ${#generated_migrations[@]} != 1 )); then
+  fail "Rails did not generate exactly one migration named ${migration_name}"
+fi
+
+generated_path="${generated_migrations[0]}"
+[[ "$generated_path" != "$migration_path" ]] ||
+  fail "Rails reused the old migration timestamp; wait a second and try again"
+
+cp -p -- "$migration_backup" "$generated_path"
+cmp -s -- "$migration_backup" "$generated_path" ||
+  fail "failed to preserve the original migration contents"
+
+completed=true
+echo
+echo "Migration bumped successfully:"
+echo "  old: ${migration_path}"
+echo "  new: ${generated_path}"
+echo
+echo "Review the changes, then run rails db:migrate when ready."

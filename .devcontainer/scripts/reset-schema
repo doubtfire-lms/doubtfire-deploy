@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+readonly SCRIPT_NAME="${0##*/}"
+readonly DEFAULT_API_ROOT="/workspace/doubtfire-api"
+readonly UPSTREAM_REMOTE="upstream"
+readonly UPSTREAM_BRANCH="development"
+
+usage() {
+  cat <<USAGE
+Usage: ${SCRIPT_NAME}
+
+Reset the Doubtfire API db/schema.rb to the latest version from
+${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}.
+
+Set DOUBTFIRE_API_ROOT to use an API checkout outside ${DEFAULT_API_ROOT}.
+USAGE
+}
+
+fail() {
+  echo "${SCRIPT_NAME}: $*" >&2
+  exit 1
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+[[ "$#" -eq 0 ]] || {
+  usage >&2
+  exit 2
+}
+
+command -v git >/dev/null 2>&1 || fail "git is required"
+command -v realpath >/dev/null 2>&1 || fail "realpath is required"
+
+api_root="$(realpath -e "${DOUBTFIRE_API_ROOT:-$DEFAULT_API_ROOT}")" ||
+  fail "Doubtfire API checkout was not found"
+schema_path="${api_root}/db/schema.rb"
+
+git -C "$api_root" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+  fail "not a Git checkout: ${api_root}"
+[[ -f "$schema_path" ]] || fail "schema does not exist: ${schema_path}"
+
+fetched_schema="$(mktemp "${TMPDIR:-/tmp}/reset-schema.XXXXXX")"
+readonly fetched_schema
+trap 'rm -f -- "$fetched_schema"' EXIT
+
+echo "Fetching ${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}..."
+git -C "$api_root" fetch --quiet "$UPSTREAM_REMOTE" \
+  "refs/heads/${UPSTREAM_BRANCH}"
+
+git -C "$api_root" show "FETCH_HEAD:db/schema.rb" >"$fetched_schema" ||
+  fail "db/schema.rb was not found on ${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}"
+
+cp -- "$fetched_schema" "$schema_path"
+echo "Reset db/schema.rb to the latest ${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}."
