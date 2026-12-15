@@ -15,5 +15,10 @@ sudo chown vscode:vscode /student-work
 sudo chmod a+rw /workspace/doubtfire-web/node_modules
 sudo chmod a+rw /home/vscode/.gems
 
+# Create missing directories and fix ownership if Docker created the bind mounts as root.
+api_tmp=/workspace/doubtfire-api/tmp
+sudo install -d -o vscode -g vscode -m 0700 "$api_tmp"
+sudo install -d -o vscode -g vscode -m 0755 "$api_tmp"/{rails-latex,jplag,overseer,gotenberg}
+
 echo 'Starting Services'
 /workspace/.devcontainer/docker-entrypoint.sh echo "Done"
