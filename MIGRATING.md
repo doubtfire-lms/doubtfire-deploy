@@ -4,6 +4,12 @@
 
 # Migrating between Doubtfire Versions
 
+## Version 10 to Version 11
+
+See [Upgrading the OnTrack API from 10.x to 11.0.0](UPGRADING-10-TO-11.md)
+for the pre-upgrade audits, file and database migration considerations, and
+cutover checklist. It also summarises the web upgrade.
+
 ## Version 5 to Version 6
 
 Version 6 includes changes to database encryption that require custom migration processes in order to retain current authentication tokens in use. Where this is skipped, the standard migration will lose these tokens and users will need to login again.
