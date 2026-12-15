@@ -1,0 +1,35 @@
+# Development entrypoint: the production OnTrack site plus local-only sites.
+import ontrack.Caddyfile
+
+# Local Moodle, the "moodle" service in .devcontainer/docker-compose.yml.
+moodle.localhost {
+	tls internal
+	encode zstd gzip
+
+	reverse_proxy moodle:8080
+
+	request_body {
+		max_size 256MB
+	}
+}
+
+# The same Angular app with /api served by the experimental doubtfire-loco
+# (Loco.rs) server instead of Rails. https://ontrack.localhost keeps Rails, so
+# both can be compared side by side. See doubtfire-loco/README.md.
+loco.{$ONTRACK_SITE_ADDRESS:ontrack.localhost} {
+	tls internal
+	encode zstd gzip
+
+	@api path /api /api/* /health
+	header @api Cache-Control "no-store"
+	handle @api {
+		reverse_proxy {$LOCO_API_UPSTREAM:formatif-dev-container:5150}
+	}
+
+	handle {
+		reverse_proxy {$ONTRACK_WEB_UPSTREAM:formatif-dev-container:4200} {
+			# The Angular dev server only allows its configured host.
+			header_up Host {$ONTRACK_SITE_ADDRESS:ontrack.localhost}
+		}
+	}
+}

@@ -74,7 +74,9 @@ services:
     depends_on:
       - formatif-dev-container
     volumes:
-      - ../production/web/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../production/web/Caddyfile:/etc/caddy/ontrack.Caddyfile:ro
+      # Imports the production file and adds dev-only sites such as moodle.localhost.
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
       - ../data/student-work:/student-work:ro
