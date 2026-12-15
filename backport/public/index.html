@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="backport-token" content="SESSION_TOKEN" />
+    <title>Backport · Doubtfire</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.mjs" blocking="render"></script>
+  </head>
+  <body>
+    <header id="nav"></header>
+    <main>
+      <section id="alerts" aria-live="polite"></section>
+      <div class="workspace">
+        <section class="panel history">
+          <div id="tools"></div>
+          <div id="table" class="scroll"></div>
+          <div id="footer"></div>
+        </section>
+        <aside class="panel inspector" aria-label="Selected commit">
+          <div id="detailNav"></div>
+          <div id="detail" class="scroll"></div>
+        </aside>
+      </div>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>
