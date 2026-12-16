@@ -35,6 +35,7 @@
     },
     {
       "label": "Run Sidekiq",
+      "dependsOn": "Serve Rails API",
       "type": "shell",
       "command": "bundle exec sidekiq",
       "group": "build",
@@ -116,7 +117,6 @@
       "label": "Serve",
       "dependsOn": [
         "Serve web frontend",
-        "Serve Rails API",
         "Run Sidekiq",
         "Bash: doubtfire-web",
         "Bash: doubtfire-api"
@@ -125,7 +125,7 @@
       "runOptions": {
         "runOn": "folderOpen" // Start all development tasks when the container opens.
       },
-      "dependsOrder": "parallel" // No dependencies between tasks.
+      "dependsOrder": "parallel"
     }
   ]
 }
