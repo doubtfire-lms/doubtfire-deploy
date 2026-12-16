@@ -19,5 +19,5 @@ if [[ -f "$pid_file" ]]; then
   rm -f -- "$pid_file"
 fi
 
-bundle install
+bundle check || bundle install
 exec rails s -b 0.0.0.0
