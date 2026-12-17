@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [11.2.1](https://github.com/b0ink/doubtfire-deploy/compare/v11.1.3...v11.2.1) (2026-12-17)
+
+
+### Features
+
+* add action cable proxy ([717dfaa](https://github.com/b0ink/doubtfire-deploy/commit/717dfaa68113c42cdf492563ec5ee6830d6c152d))
+* add backport dashboard ([99d5b9f](https://github.com/b0ink/doubtfire-deploy/commit/99d5b9f6f6351876673bc28381402389399cfae4))
+* caddy access log ([5ab4604](https://github.com/b0ink/doubtfire-deploy/commit/5ab460479d91c555393bfc261c557117833c1061))
+* enable live updates in dev container ([031491c](https://github.com/b0ink/doubtfire-deploy/commit/031491c9902fafa86b466dddcb03899c9122d09d))
+* forward sentry requests directly to sentry ([bf2f64b](https://github.com/b0ink/doubtfire-deploy/commit/bf2f64bd6bef27bacf9d068d54757273c33bf28f))
+* improve sentry logging via caddy ([23ea830](https://github.com/b0ink/doubtfire-deploy/commit/23ea83098dcc7bedd88b6f4f99182e5d9f7f91d5))
+* set puma max threads ([bf40016](https://github.com/b0ink/doubtfire-deploy/commit/bf4001653f6a2e784ac6bbd0fcadc500bccec05b))
+* set web concurrency on api server containers ([fc6643e](https://github.com/b0ink/doubtfire-deploy/commit/fc6643eca6d3808b8841e2514fc0a76c61fe7d6f))
+
+
+### Bug Fixes
+
+* allow native pdfs working when moodle origin is set ([5469b30](https://github.com/b0ink/doubtfire-deploy/commit/5469b3023943f6b72e0fa010ccf9a8352ae5b150))
+* improve rails startup in devcontainer ([ae3303f](https://github.com/b0ink/doubtfire-deploy/commit/ae3303f7dc214e447aa8f4516de39010ae2e3c13))
+* relax timeout threshold ([61d2769](https://github.com/b0ink/doubtfire-deploy/commit/61d27692c4ecb422bf23a8962da4e5c7ec8b74cb))
+* tighten CSP for uploaded unit content sites ([cbb6877](https://github.com/b0ink/doubtfire-deploy/commit/cbb687776375d2157fc2389a3521d84a79ca0bd7))
+
 ## [11.2.0](https://github.com/b0ink/doubtfire-deploy/compare/v11.1.3...v11.2.0) (2026-12-17)
 
 
