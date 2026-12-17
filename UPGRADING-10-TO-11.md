@@ -13,6 +13,12 @@ the full setup.
 
 ## Before the upgrade
 
+The [11.0.x Caddyfile](https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.0.x/production/web/Caddyfile)
+is ready to use as shipped. Copy it unchanged when you deploy 11.x. Caddy reads
+the domain, TLS certificate and key paths, and other options from
+[`web/caddy.env`](https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.0.x/production/web/caddy.env).
+Put your site's values in `web/caddy.env.local` so they survive template updates.
+
 1. **Fix names 11.x rejects.** 11.x validates user first, last, and
    preferred names (`nickname`), unit names and codes, and task titles with the
    [AllowedCharactersValidator](doubtfire-api/app/validators/allowed_characters_validator.rb).
@@ -137,13 +143,17 @@ the full setup.
      socket, so it needs a host path, not a container path.
    - `LTI_ENABLED`: leave `false` unless you are setting up LTI.
 
-3. **Set up Caddy.** 11.x replaces the 10.x nginx proxy with the
-   template's [Caddyfile](production/web/Caddyfile). The old nginx config is
-   untested with 11.x and unsupported. Don't edit the Caddyfile. In
-   `web/caddy.env.local`, set `ONTRACK_SITE_ADDRESS` to your hostname
-   (without `https://`). Point the `proxy` service's certificate mounts in
-   `docker-compose.yml` at your certificate and key, keeping the container
-   paths. If Moodle embeds OnTrack as an LTI tool, also set `ONTRACK_MOODLE_ORIGIN`.
+3. **Set up Caddy.** The 10.x nginx config is unsupported in 11.x. In
+   `web/caddy.env.local`, set `ONTRACK_SITE_ADDRESS` to your domain without
+   `https://`. If Moodle embeds OnTrack as an LTI tool, also set
+   `ONTRACK_MOODLE_ORIGIN`.
+
+   Point the `proxy` mounts in `docker-compose.yml` at your TLS certificate and
+   private key on the host. With the standard container paths, leave
+   `ONTRACK_TLS` unset. It defaults to `/etc/caddy/cert.crt /etc/caddy/key.key`.
+   If you mount the files elsewhere in the container, set `ONTRACK_TLS` in
+   `web/caddy.env.local` to the certificate path followed by the key path,
+   separated by a space.
 
    Optional settings in `web/caddy.env.local`:
    - **Sidekiq dashboard at `/sidekiq`:** set `ENABLE_SIDEKIQ_WEB=true`,
