@@ -48,6 +48,8 @@ services:
       - path: devcontainer.env.local
         required: false
     environment:
+      # Keep the startup hook from stopping Moodle when Compose enabled it on the host.
+      DEVCONTAINER_HOST_PROFILES: ${COMPOSE_PROFILES:-}
       LATEX_CONTAINER_NAME: 1-formatif-texlive-container
       LATEX_BUILD_PATH: /texlive/shell/latex_build.sh
       GOTENBERG_IMAGE: ${GOTENBERG_IMAGE}
@@ -166,7 +168,7 @@ services:
     network_mode: none
 
   # Local Moodle for LTI testing, served by Caddy at https://moodle.localhost.
-  # Set COMPOSE_PROFILES=moodle on the host or in .devcontainer/.env to opt in.
+  # Set COMPOSE_PROFILES=moodle in .devcontainer/.env.local and rebuild to opt in.
   moodle-db:
     profiles: ["moodle"]
     image: mariadb:11.4

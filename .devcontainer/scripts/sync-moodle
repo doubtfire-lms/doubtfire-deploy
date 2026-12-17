@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+cd /workspace/.devcontainer
+
+# VS Code runs Compose with .env. Read only the profile list from .env.local
+# on each start, without sourcing shell commands or importing other settings.
+has_moodle() {
+  [[ "$1" =~ (^|,)[[:space:]]*(moodle|\*)[[:space:]]*(,|$) ]]
+}
+
+# Compose already started Moodle if the host enabled it.
+if has_moodle "${DEVCONTAINER_HOST_PROFILES:-}"; then
+  exit 0
+fi
+
+profiles=
+if [[ -f .env.local ]]; then
+  profiles=$(node -p '
+    const contents = require("node:fs").readFileSync(".env.local", "utf8");
+    require("node:util").parseEnv(contents).COMPOSE_PROFILES ?? ""
+  ')
+fi
+
+# Use VS Code's project name so Moodle shares Caddy's network and its existing volumes.
+project=$(docker container inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$HOSTNAME")
+: "${project:?Missing devcontainer Compose project name}"
+
+if has_moodle "$profiles"; then
+  echo "Starting Moodle for LTI testing at https://moodle.localhost"
+  # The published devcontainer has the Docker CLI without its Compose plugin.
+  # Moodle and its database use named volumes, so no host paths need remapping.
+  docker run --rm --network none --volumes-from "$HOSTNAME:ro" \
+    --workdir /workspace/.devcontainer docker:29-cli \
+    compose --project-name "$project" --profile moodle up -d moodle
+else
+  # Disabling a profile leaves existing containers running. Stop the app
+  # before its database and keep the volumes for the next opt-in.
+  for service in moodle moodle-db; do
+    docker container ls -q --filter "label=com.docker.compose.project=$project" \
+      --filter "label=com.docker.compose.service=$service" |
+      xargs --no-run-if-empty docker container stop
+  done
+fi
