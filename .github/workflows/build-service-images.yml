@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      release_line: ${{ steps.version.outputs.release_line }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -34,7 +35,8 @@ jobs:
             echo "::error::'$version' is not a MAJOR.MINOR.PATCH[-PRERELEASE] version"; exit 1
           fi
           release="${version%%-*}"
-          line_branch="${release%.*}.x"
+          release_line="${release%.*}"
+          line_branch="${release_line}.x"
           if ! git fetch --no-tags origin "refs/heads/${line_branch}"; then
             echo "::error::No release branch ${line_branch} for version ${version}"; exit 1
           fi
@@ -43,11 +45,14 @@ jobs:
             echo "::error::${GITHUB_SHA} is not on ${line_branch}; refusing to publish ${version}"; exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "release_line=${release_line}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: resolve-version
     environment: deployment-secrets
     runs-on: ubuntu-latest
+    env:
+      CACHE_REF: ${{ matrix.image }}:buildcache-${{ needs.resolve-version.outputs.release_line }}
     strategy:
       fail-fast: false
       matrix:
@@ -105,8 +110,8 @@ jobs:
           tags: ${{ steps.docker_meta.outputs.tags }}
           labels: ${{ steps.docker_meta.outputs.labels }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+          cache-from: type=registry,ref=${{ env.CACHE_REF }}
+          cache-to: type=registry,ref=${{ env.CACHE_REF }},mode=max
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}
       - name: Report tool versions

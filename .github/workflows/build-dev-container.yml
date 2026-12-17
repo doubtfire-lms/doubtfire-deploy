@@ -43,13 +43,18 @@ jobs:
       - name: Set up Docker
         id: buildx
         uses: docker/setup-buildx-action@v3
-      - name: Cache Docker layers
-        uses: actions/cache@v3
-        with:
-          path: /tmp/.buildx-cache-app
-          key: ${{ runner.os }}-buildx-app-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-app
+      - name: Resolve build cache for the release line
+        id: build_cache
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          scope=nonrelease
+          if [[ $GITHUB_REF =~ ^refs/tags/v([0-9]+\.[0-9]+)(\.|$) ||
+                $GITHUB_REF =~ ^refs/heads/([0-9]+\.[0-9]+)\.x$ ]]; then
+            scope="${BASH_REMATCH[1]}"
+          fi
+          echo "ref=${IMAGE}:buildcache-$scope" >> "$GITHUB_OUTPUT"
       - name: Build and push dev container image
         id: docker_build
         uses: docker/build-push-action@v6
@@ -59,13 +64,9 @@ jobs:
           builder: ${{ steps.buildx.outputs.name }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.docker_meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          labels: ${{ steps.docker_meta.outputs.labels }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=local,src=/tmp/.buildx-cache-app  # Reuse cached layers from previous builds.
-          cache-to: type=local,dest=/tmp/.buildx-cache-app-new,mode=max  # Save new cache layers after the build.
+          cache-from: type=registry,ref=${{ steps.build_cache.outputs.ref }}
+          cache-to: type=registry,ref=${{ steps.build_cache.outputs.ref }},mode=max
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}
-      - name: Move build cache # Delete the old cache, move the new one in place.
-        run: |
-          rm -rf /tmp/.buildx-cache-app
-          mv /tmp/.buildx-cache-app-new /tmp/.buildx-cache-app
