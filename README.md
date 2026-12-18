@@ -8,6 +8,40 @@ OnTrack (formerly Doubtfire) is a feedback-driven learning support system. This 
 together the OnTrack services and is the central place for development and
 deployment instructions.
 
+## Deployment and releases
+
+For new production deployments, use the templates for the **latest stable**
+release. For existing installations, follow the [upgrade order](#upgrade-order)
+below. The `development` branch contains unreleased changes.
+
+| Version | Status               | Deployment                                        | Upgrade guide               |
+| ------- | -------------------- | ------------------------------------------------- | --------------------------- |
+| 12.0.0  | 🟠 Prerelease        | Testing only                                      | Mid-2027 (tentative)        |
+| 11.2.x  | 🟠 Prerelease        | Testing only                                      | 1st Feb 2027 (tentative)    |
+| 11.1.x  | 🟢 **Latest stable** | [Templates][templates-11-1] · [Setup][setup-11-1] | [From 11.0.x][upgrade-11-1] |
+| 11.0.x  | 🔵 Maintenance       | [Templates][templates-11-0] · [Setup][setup-11-0] | [From 10.x][upgrade-11-0]   |
+| 10.0.x  | 🔴 End of life (EOL) | No new deployments                                | [To 11.0.x][upgrade-11-0]   |
+
+### Upgrade order
+
+**Follow each major and minor upgrade guide in order.** At each step, use
+the matching release templates and complete the guide's migrations and checks
+before starting the next upgrade.
+
+- **From 10.x**, [upgrade to 11.0.x][upgrade-11-0] first, then
+  [upgrade to 11.1.x][upgrade-11-1].
+- **From 11.0.x**, [upgrade to 11.1.x][upgrade-11-1] before considering 11.2.x.
+
+For production, stay on 11.1.x until 11.2.x is stable and the
+11.1.x to 11.2.x upgrade guide is available.
+
+[templates-11-1]: https://github.com/doubtfire-lms/doubtfire-deploy/tree/11.1.x/production
+[setup-11-1]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.1.x/DEPLOYING.md
+[upgrade-11-1]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.1.x/UPGRADING-11.0-TO-11.1.md
+[templates-11-0]: https://github.com/doubtfire-lms/doubtfire-deploy/tree/11.0.x/production
+[setup-11-0]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.0.x/DEPLOYING.md
+[upgrade-11-0]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.0.x/UPGRADING-10-TO-11.md
+
 ## Development
 
 You need [Git](https://git-scm.com/), [Docker](https://www.docker.com/), and
@@ -29,6 +63,9 @@ Open <http://localhost:4200> when startup is complete.
 
 ## Deployment Quick Start
 
+This example installs 11.1.x on a new server. For an existing installation,
+follow the [upgrade order](#upgrade-order).
+
 The deployment commands use Docker Compose v2 (`docker compose`) and require
 `docker-compose-v2`. The legacy Docker Compose v1 command (`docker-compose`) is
 not supported.
@@ -37,13 +74,12 @@ not supported.
 sudo apt install docker-compose-v2
 ```
 
-The [`production/docker-compose.yml`](production/docker-compose.yml) template
-runs the published OnTrack Docker images together with MariaDB, Redis, PDF
-generation, and a Caddy reverse proxy. See [DEPLOYING.md](DEPLOYING.md) for the
-full deployment guide.
+The [production template][templates-11-1] runs the published OnTrack Docker
+images together with MariaDB, Redis, PDF generation, and a Caddy reverse
+proxy. See the [deployment guide][setup-11-1] for the full setup.
 
 ```sh
-git clone --recurse-submodules https://github.com/doubtfire-lms/doubtfire-deploy.git
+git clone --branch 11.1.x https://github.com/doubtfire-lms/doubtfire-deploy.git
 cd doubtfire-deploy/production
 ```
 
@@ -51,12 +87,11 @@ cd doubtfire-deploy/production
 
 1. Configure your domain and DNS, then obtain a TLS certificate.
 2. Map the certificate and private key into the `proxy` service in
-   [`docker-compose.yml`](production/docker-compose.yml).
+   [`docker-compose.yml`](https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.1.x/production/docker-compose.yml).
 3. Configure the public address, upstream services, TLS paths, and Caddy file
-   serving in [`web/caddy.env`](production/web/caddy.env).
-4. Update the institution settings in
-   [`api/.env.production`](production/api/.env.production), including the
-   institution domain. Ensure `CADDY_DOWNLOAD_AUTH_SECRET` has the same
+   serving in `web/caddy.env.local`.
+4. Set the institution domain and other institution settings in
+   `api/.env.production.local`. Ensure `CADDY_DOWNLOAD_AUTH_SECRET` has the same
    value in both API and Caddy environment files.
 
 The example passwords and secrets in `api/.env.production` may be replaced
