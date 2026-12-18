@@ -8,6 +8,9 @@ OnTrack (formerly Doubtfire) is a feedback-driven learning support system. This 
 together the OnTrack services and is the central place for development and
 deployment instructions.
 
+Learn how to set up units, create tasks and manage feedback with the
+[OnTrack Quick Start Guide](https://learninginnovators.org/docs) from Learning Innovators.
+
 ## Deployment and releases
 
 For new production deployments, use the templates for the **latest stable**
