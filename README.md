@@ -19,7 +19,7 @@ below. The `development` branch contains unreleased changes.
 
 | Version | Status               | Deployment                                        | Upgrade guide               |
 | ------- | -------------------- | ------------------------------------------------- | --------------------------- |
-| 12.0.0  | 🟠 Prerelease        | Testing only                                      | Mid-2027 (tentative)        |
+| 12.0.x  | 🟠 Prerelease        | Testing only                                      | Mid-2027 (tentative)        |
 | 11.2.x  | 🟠 Prerelease        | Testing only                                      | 1st Feb 2027 (tentative)    |
 | 11.1.x  | 🟢 **Latest stable** | [Templates][templates-11-1] · [Setup][setup-11-1] | [From 11.0.x][upgrade-11-1] |
 | 11.0.x  | 🔵 Maintenance       | [Templates][templates-11-0] · [Setup][setup-11-0] | [From 10.x][upgrade-11-0]   |
