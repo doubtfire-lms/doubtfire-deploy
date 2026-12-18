@@ -24,7 +24,7 @@ the full setup.
    alphanumeric = /\A[\p{L}\p{M}\p{N}]\z/u
    fields = {
      User => { first_name: " -()_/,，.'’", last_name: " -()_/,，.'’", nickname: " -()_/,，.'’" },
-     Unit => { name: " -#()", code: "-#/_" },
+     Unit => { name: " -#():", code: "-#/_" },
      TaskDefinition => { name: " -#()&/:_.'\"*+" }
    }
 
