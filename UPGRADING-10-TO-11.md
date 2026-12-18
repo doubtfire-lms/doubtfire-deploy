@@ -30,7 +30,7 @@ Put your site's values in `web/caddy.env.local` so they survive template updates
    alphanumeric = /\A[\p{L}\p{M}\p{N}]\z/u
    fields = {
      User => { first_name: " -()_/,，.'’", last_name: " -()_/,，.'’", nickname: " -()_/,，.'’" },
-     Unit => { name: " -#()", code: "-#/_" },
+     Unit => { name: " -#():", code: "-#/_" },
      TaskDefinition => { name: " -#()&/:_.'\"*+" }
    }
 
