@@ -4,8 +4,7 @@ This guide covers upgrading an existing 10.x installation. 11.x replaces
 the 10.x Compose stack: Caddy replaces the nginx proxy, the env files move, and
 new services are added. Start from the
 [production template](https://github.com/doubtfire-lms/doubtfire-deploy/tree/11.0.x/production)
-instead of editing your 10.x files. See the [deployment guide](DEPLOYING.md) for
-the full setup.
+instead of editing your 10.x files.
 
 **You need Docker Compose v2.24 or later.** The template uses optional
 `env_file` entries, which older versions reject. Check with

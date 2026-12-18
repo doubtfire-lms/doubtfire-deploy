@@ -13,17 +13,17 @@ Learn how to set up units, create tasks and manage feedback with the
 
 ## Deployment and releases
 
-For new production deployments, use the templates for the **latest stable**
-release. For existing installations, follow the [upgrade order](#upgrade-order)
-below. The `development` branch contains unreleased changes.
+For new production deployments, follow the [Deployment Quick Start](#deployment-quick-start)
+for the **latest stable** release. For existing installations, follow the
+[upgrade order](#upgrade-order). The `development` branch contains unreleased changes.
 
-| Version | Status               | Deployment                                        | Upgrade guide               |
-| ------- | -------------------- | ------------------------------------------------- | --------------------------- |
-| 12.0.x  | 🟠 Prerelease        | Testing only                                      | Mid-2027 (tentative)        |
-| 11.2.x  | 🟠 Prerelease        | Testing only                                      | 1st Feb 2027 (tentative)    |
-| 11.1.x  | 🟢 **Latest stable** | [Templates][templates-11-1] · [Setup][setup-11-1] | [From 11.0.x][upgrade-11-1] |
-| 11.0.x  | 🔵 Maintenance       | [Templates][templates-11-0] · [Setup][setup-11-0] | [From 10.x][upgrade-11-0]   |
-| 10.0.x  | 🔴 End of life (EOL) | No new deployments                                | [To 11.0.x][upgrade-11-0]   |
+| Version | Status               | Deployment                  | Upgrade guide               |
+| ------- | -------------------- | --------------------------- | --------------------------- |
+| 12.0.x  | 🟠 Prerelease        | Testing only                | Mid-2027 (tentative)        |
+| 11.2.x  | 🟠 Prerelease        | Testing only                | 1st Feb 2027 (tentative)    |
+| 11.1.x  | 🟢 **Latest stable** | [Templates][templates-11-1] | [From 11.0.x][upgrade-11-1] |
+| 11.0.x  | 🔵 Maintenance       | [Templates][templates-11-0] | [From 10.x][upgrade-11-0]   |
+| 10.0.x  | 🔴 End of life (EOL) | No new deployments          | [To 11.0.x][upgrade-11-0]   |
 
 ### Upgrade order
 
@@ -39,10 +39,8 @@ For production, stay on 11.1.x until 11.2.x is stable and the
 11.1.x to 11.2.x upgrade guide is available.
 
 [templates-11-1]: https://github.com/doubtfire-lms/doubtfire-deploy/tree/11.1.x/production
-[setup-11-1]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.1.x/DEPLOYING.md
 [upgrade-11-1]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.1.x/UPGRADING-11.0-TO-11.1.md
 [templates-11-0]: https://github.com/doubtfire-lms/doubtfire-deploy/tree/11.0.x/production
-[setup-11-0]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.0.x/DEPLOYING.md
 [upgrade-11-0]: https://github.com/doubtfire-lms/doubtfire-deploy/blob/11.0.x/UPGRADING-10-TO-11.md
 
 ## Development
@@ -79,7 +77,7 @@ sudo apt install docker-compose-v2
 
 The [production template][templates-11-1] runs the published OnTrack Docker
 images together with MariaDB, Redis, PDF generation, and a Caddy reverse
-proxy. See the [deployment guide][setup-11-1] for the full setup.
+proxy.
 
 ```sh
 git clone --branch 11.1.x https://github.com/doubtfire-lms/doubtfire-deploy.git
